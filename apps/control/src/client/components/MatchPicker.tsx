@@ -137,7 +137,8 @@ export function MatchPicker({ notify, onSelected }: Props) {
       </div>
 
       {loading && <p className="muted">Haetaan…</p>}
-      {!loading && matches.length === 0 && <p className="muted">Ei otteluita näillä suodattimilla.</p>}
+      {!loading && !day && <p className="muted">Ottelulistaa ei saatu tulospalvelusta.</p>}
+      {!loading && day && matches.length === 0 && <p className="muted">Ei otteluita näillä suodattimilla.</p>}
 
       <ul className="mlist">
         {matches.map((m) => (

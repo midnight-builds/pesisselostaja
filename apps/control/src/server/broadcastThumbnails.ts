@@ -29,33 +29,44 @@ const defaultDeps: ThumbnailUploadDeps = {
   upload: (videoId, image, contentType) => setThumbnail(videoId, image, contentType),
 };
 
+/** Yhden lähetyksen kansikuva. Ei koskaan heitä — ks. tiedoston alku. */
+export async function uploadThumbnail(
+  videoId: string,
+  opts: ThumbnailOptions,
+  overrides: Partial<ThumbnailUploadDeps> = {}
+): Promise<ThumbnailOutcome> {
+  const deps: ThumbnailUploadDeps = { ...defaultDeps, ...overrides };
+  try {
+    const image = await deps.render(opts);
+    await deps.upload(videoId, image, "image/png");
+    return { ok: true };
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    // Lokiin myös, koska vastaus voi jäädä lukematta: operaattori näkee
+    // kortin vain jos hän on yhä sivulla luonnin jälkeen.
+    console.error(`[youtube] thumbnailin asetus epäonnistui (${videoId}): ${error}`);
+    return { ok: false, error };
+  }
+}
+
 export async function uploadPairThumbnails(
   pair: BroadcastPair,
   texts: BroadcastTexts,
   overrides: Partial<ThumbnailUploadDeps> = {}
 ): Promise<ThumbnailOutcomes> {
-  const deps: ThumbnailUploadDeps = { ...defaultDeps, ...overrides };
-
-  const one = async (videoId: string, narrated: boolean): Promise<ThumbnailOutcome> => {
-    try {
-      // Sama renderöijä ja samat tekstit kuin esikatselussa, joten operaattorin
-      // hyväksymä kuva on se joka ladataan. `narrated` on ainoa ero.
-      const image = await deps.render({
+  // Sama renderöijä ja samat tekstit kuin esikatselussa, joten operaattorin
+  // hyväksymä kuva on se joka ladataan. `narrated` on ainoa ero.
+  const one = (videoId: string, narrated: boolean) =>
+    uploadThumbnail(
+      videoId,
+      {
         headline: texts.thumbnailHeadline,
         datetime: texts.thumbnailDatetime,
         venue: texts.thumbnailVenue,
         narrated,
-      });
-      await deps.upload(videoId, image, "image/png");
-      return { ok: true };
-    } catch (err) {
-      const error = err instanceof Error ? err.message : String(err);
-      // Lokiin myös, koska vastaus voi jäädä lukematta: operaattori näkee
-      // kortin vain jos hän on yhä sivulla luonnin jälkeen.
-      console.error(`[youtube] thumbnailin asetus epäonnistui (${videoId}): ${error}`);
-      return { ok: false, error };
-    }
-  };
+      },
+      overrides
+    );
 
   // Peräkkäin eikä rinnakkain: molemmat ajavat saman Python-komposiitin ja
   // kuluttavat samaa YouTube-kiintiötä, eikä parin sekunnin säästö ole sen

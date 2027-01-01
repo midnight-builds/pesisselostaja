@@ -531,3 +531,26 @@ export function preflightRepaired(): PreflightResult {
     summary: "1 este — älä käynnistä relayta.",
   });
 }
+
+export function manualPreview() {
+  return {
+    title: "Ketut - Sudet DT, 2.1.2027 Kuvitteela",
+    description: "Ottelu: Ketut - Sudet DT",
+    shareMessage: "Seuraava live on klo 17:00: Ketut - Sudet DT. Alla linkit:\nYouTube: <youtube-linkki>",
+    scheduledLocal: "2.1.2027 klo 17:00",
+  };
+}
+
+export function manualBroadcast() {
+  return {
+    videoId: "KASIN",
+    home: "Ketut",
+    away: "Sudet DT",
+    startsAt: "2027-01-02T15:00:00.000Z",
+    scheduledLocal: "2.1.2027 klo 17:00",
+    title: "Ketut - Sudet DT, 2.1.2027 Kuvitteela",
+    watchUrl: "https://www.youtube.com/watch?v=KASIN",
+    shareMessage: "Seuraava live on klo 17:00: Ketut - Sudet DT. Alla linkit:\nYouTube: https://www.youtube.com/watch?v=KASIN",
+    createdAt: "2027-01-01T12:00:00.000Z",
+  };
+}

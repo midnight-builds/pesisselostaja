@@ -159,6 +159,24 @@ lähetys ei ole alkanut — joten ne ovat yksi kortin sisältö (`PrepCard`), ei
   mihin listaan lähetykset menivät — tai ettei mihinkään. Kanavan listat
   haetaan vasta kun valitsin avataan.
 
+### Ottelu, jota ei ole tulospalvelussa
+
+Harjoitusottelulla ei ole ottelu-id:tä eikä tapahtumia, joten sitä ei voi
+selostaa. Etusivun kortti *"Raakalähetys ilman tulospalvelua"* luo sille käsin
+syötetyistä tiedoista **yhden raakalähetyksen** samoilla asetuksilla kuin parin
+raakalähetys saa (oma striimi, AutoStart/AutoStop, tallennus).
+
+- **Siitä ei synny työtä** (`src/server/manualBroadcast.ts`): työ saisi ajastimen
+  käynnistämään relayn ottelulle, jossa ei ole mitään puhuttavaa. Siksi myöskään
+  hard stop, kohdevahti ja push eivät koske sitä — lähetyksen sulkee AutoStop.
+- Tiedot tarkistetaan esikatselusta ennen luontia. Jakoviesti tulee samasta
+  pohjasta kuin muutkin, ilman selostetun ja tulospalvelun rivejä.
+- Luodut ovat `run/manual-broadcasts.json`issa ja näkyvät kortissa vuorokauden
+  alkamisajan jälkeen. Sama ottelu samaan aikaan torjutaan (409, #204). "Poista
+  listalta" ei koske YouTubeen.
+- Soittolistaa ei päätellä: oletus on "ei soittolistaa", valinta on kanavan
+  omista listoista.
+
 ### Ottelun aikana (#186)
 
 Ottelun aikana ohjaamo on **vianepäilyn kertasilmäys**, ei työpöytä (#170).

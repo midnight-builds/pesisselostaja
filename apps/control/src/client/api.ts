@@ -6,6 +6,12 @@
 import type { ApiError, CreateJobRequest, PatchJobRequest, PatchKnobsRequest, TitleOverrides } from "../shared/api";
 import { DEFAULT_RTMP_URL } from "../shared/api";
 import type {
+  ManualBroadcast,
+  ManualBroadcastCreated,
+  ManualBroadcastPreview,
+  ManualBroadcastRequest,
+} from "../shared/manualBroadcast";
+import type {
   ControlKnobs,
   ControlSettings,
   DayMatches,
@@ -242,6 +248,14 @@ export const api = {
   youtubeBroadcasts: (status: "upcoming" | "active" | "completed" | "all" = "all", limit = 25) =>
     request<BroadcastRow[]>(`/api/youtube/broadcasts?status=${status}&limit=${limit}`),
   youtubePlaylists: () => request<PlaylistSummary[]>("/api/youtube/playlists"),
+  // Käsin syötetty ottelu: pelkkä raakalähetys.
+  manualBroadcasts: () => request<ManualBroadcast[]>("/api/manual-broadcasts"),
+  manualPreview: (payload: ManualBroadcastRequest) =>
+    postJson<ManualBroadcastPreview>("/api/manual-broadcasts/preview", payload),
+  createManual: (payload: ManualBroadcastRequest) =>
+    postJson<ManualBroadcastCreated>("/api/manual-broadcasts", payload),
+  forgetManual: (videoId: string) =>
+    request<ManualBroadcast[]>(`/api/manual-broadcasts/${encodeURIComponent(videoId)}`, { method: "DELETE" }),
   templatesPreview: (payload: CreateBroadcastsBody) =>
     postJson<TemplatePreview>("/api/youtube/templates/preview", payload),
   /** PERUUTTAMATON ja ulospäin näkyvä: luo kanavalle kaksi lähetystä. Ainoa

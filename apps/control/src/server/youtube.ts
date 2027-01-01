@@ -152,8 +152,9 @@ interface ListResponse<T> {
 // --- Luontiketju ------------------------------------------------------------
 
 export interface BroadcastJobInput {
-  /** pesistulokset-ottelun id; päätyy lokiin jäljitettävyyden vuoksi. */
-  matchId: number;
+  /** pesistulokset-ottelun id; päätyy lokiin jäljitettävyyden vuoksi.
+   *  null = ottelua ei ole tulospalvelussa. */
+  matchId: number | null;
   /** Ohjaussovelluksen työn id, jos luonti tehdään työlle. */
   jobId?: string | null;
   /** Suomen paikallisaika, d.m.yyyy. */
@@ -215,7 +216,14 @@ async function logCreated(row: Record<string, unknown>): Promise<void> {
 async function createOne(
   variant: "normal" | "narrated",
   title: string,
-  input: BroadcastJobInput & { description: string; scheduledStartTime: string; withStream: boolean; autoStart: boolean }
+  input: BroadcastJobInput & {
+    description: string;
+    scheduledStartTime: string;
+    withStream: boolean;
+    autoStart: boolean;
+    /** Kutsutaan heti kun lähetys on olemassa kanavalla, ennen jälkivaiheita. */
+    onCreated?: (videoId: string) => void;
+  }
 ): Promise<CreatedBroadcast> {
   const privacy = input.privacy ?? DEFAULT_PRIVACY;
 
@@ -247,6 +255,7 @@ async function createOne(
 
   const videoId = created.id;
   if (!videoId) throw new Error("YouTube ei palauttanut lähetykselle id:tä.");
+  input.onCreated?.(videoId);
   const watchUrl = watchUrlForVideo(videoId);
 
   // Kirjataan heti kun id on tiedossa: jos jokin seuraavista vaiheista
@@ -366,6 +375,46 @@ async function createOne(
     streamKey: ingestion.streamName ?? null,
     streamStatus: stream.status?.streamStatus ?? null,
   };
+}
+
+/** Pelkkä raakalähetys ilman selostettua paria — ottelulle, jota ei ole
+ *  tulospalvelussa. Samat asetukset kuin parin raakalähetyksellä, joten
+ *  kuvaajalle se on samanlainen rivi kanavan lähetyslistassa.
+ *
+ *  Kesken jäänyt luonti perutaan (sama peruste kuin #204): muuten uusi yritys
+ *  jättäisi kanavalle kaksi samannimistä raakalähetystä. */
+export async function createRawBroadcast(input: {
+  title: string;
+  description: string;
+  localDate: string;
+  localTime: string;
+  venue: string;
+  playlistId: string | null;
+}): Promise<CreatedBroadcast> {
+  let videoId: string | null = null;
+  try {
+    return await createOne("normal", input.title, {
+      ...input,
+      matchId: null,
+      scheduledStartTime: scheduledStartTimeFromLocal(input.localDate, input.localTime, HELSINKI),
+      withStream: true,
+      autoStart: true,
+      onCreated: (id) => {
+        videoId = id;
+      },
+    });
+  } catch (err) {
+    if (videoId === null) throw err;
+    const detail = err instanceof Error ? err.message : String(err);
+    try {
+      await deleteVideo(videoId, { confirm: true });
+    } catch {
+      throw new Error(
+        `Lähetyksen luonti jäi kesken (${detail}). Lähetys ${watchUrlForVideo(videoId)} jäi kanavalle — poista se YouTubessa ennen kuin yrität uudelleen.`
+      );
+    }
+    throw new Error(`Lähetyksen luonti epäonnistui, ja keskeneräinen lähetys poistettiin. Voit yrittää uudelleen. (${detail})`);
+  }
 }
 
 /** Luo ottelulle BÅDE normaalin että "Selostettu"-version.
