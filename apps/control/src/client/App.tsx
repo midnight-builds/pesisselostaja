@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Job, LiveState } from "../shared/types";
 import { isJobClosed } from "../shared/jobState";
 import { connectLive, type LiveConnectionStatus } from "./api";
+import { ManualBroadcastCard } from "./components/ManualBroadcastCard";
 import { MatchPicker } from "./components/MatchPicker";
 import { ServiceSheet } from "./components/ServiceSheet";
 import { StateCard } from "./components/StateCard";
@@ -113,6 +114,7 @@ export function App() {
               setDismissed(jobId);
             }}
           />
+          {showPicker && <ManualBroadcastCard notify={notify} />}
           {showPicker && (
             <MatchPicker
               notify={notify}

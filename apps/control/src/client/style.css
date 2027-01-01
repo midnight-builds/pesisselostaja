@@ -1236,3 +1236,22 @@ a.btn--wide {
 .logtail__row--error .logtail__msg {
   color: var(--fail-ink);
 }
+
+/* Käsin syötetty raakalähetys */
+.manual,
+.manual__form,
+.manual__item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.manual__item a {
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.manual__share {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}

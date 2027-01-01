@@ -301,6 +301,10 @@ export interface MatchTemplateInput {
   hashtags?: string[];
 }
 
+/** Sama syöte ottelulle, jota ei välttämättä ole tulospalvelussa: `null`
+ *  jättää ottelusivun linkin pois kuvauksesta. */
+export type AnyMatchTemplateInput = Omit<MatchTemplateInput, "matchId"> & { matchId: number | null };
+
 export interface BroadcastTexts {
   title: string;
   narratedTitle: string;
@@ -378,7 +382,7 @@ function isOwnTeam(name: string): boolean {
   return OWN_TEAM_PATTERN.test(name);
 }
 
-function localPartsOf(input: MatchTemplateInput): ZonedParts {
+function localPartsOf(input: AnyMatchTemplateInput): ZonedParts {
   if (input.localDate && input.localTime) {
     return { date: input.localDate, time: input.localTime };
   }
@@ -420,7 +424,7 @@ export function templateInputFromMatch(
  *  operaattori luki vieraana pelaavan oman joukkueen ensimmäisenä paikkana
  *  viaksi. Kutsujan antamat `homeTeam`/`awayTeam` ovat esitysnimen ohituksia
  *  samoihin paikkoihin, eivät järjestyksen ohituksia. */
-function teamPair(input: MatchTemplateInput): { home: TeamNames; away: TeamNames } {
+function teamPair(input: AnyMatchTemplateInput): { home: TeamNames; away: TeamNames } {
   const home: TeamNames = { full: input.home, short: input.homeShort, code: input.homeCode };
   const away: TeamNames = { full: input.away, short: input.awayShort, code: input.awayCode };
   return {
@@ -432,7 +436,7 @@ function teamPair(input: MatchTemplateInput): { home: TeamNames; away: TeamNames
 }
 
 /** Ottelupari annetulla lyhennystasolla, esim. "Hyvinkään Tahko - Pesä Ysit E-tytöt kilpa". */
-export function buildMatchupLabel(input: MatchTemplateInput, level: ShorteningLevel): string {
+export function buildMatchupLabel(input: AnyMatchTemplateInput, level: ShorteningLevel): string {
   const { home, away } = teamPair(input);
   return `${nameAtLevel(home, level)} - ${nameAtLevel(away, level)}`;
 }
@@ -444,7 +448,7 @@ export function buildMatchupLabel(input: MatchTemplateInput, level: ShorteningLe
  *  otsikko mahtuu budjettiin. Kova katkaisu on vasta viimeinen keino: se
  *  pudottaa loppuosan näkyvistä, mikä on juuri se vika joka thumbnailissa
  *  hukkasi vastustajan nimen kokonaan. */
-export function buildTitle(input: MatchTemplateInput, maxLength: number = TITLE_MAX_LENGTH): string {
+export function buildTitle(input: AnyMatchTemplateInput, maxLength: number = TITLE_MAX_LENGTH): string {
   const { date } = localPartsOf(input);
   const place = input.shortVenue ?? input.city ?? input.venue ?? null;
   const tail = place ? `${date} ${place}` : date;
@@ -459,7 +463,7 @@ export function buildTitle(input: MatchTemplateInput, maxLength: number = TITLE_
  *  renderöijän kahdelle riville. renderThumbnail (thumbnail.ts) ottaa otsikon
  *  valmiina merkkijonona eikä lyhennä mitään — se vain katkaisee. */
 export function buildThumbnailHeadline(
-  input: MatchTemplateInput,
+  input: AnyMatchTemplateInput,
   maxLength: number = THUMBNAIL_HEADLINE_MAX_LENGTH
 ): string {
   for (const level of [0, 1, 2] as ShorteningLevel[]) {
@@ -480,7 +484,7 @@ export function buildNarratedTitle(title: string): string {
 
 /** Runbookin kuvausrakenne. Tyhjät rivit jätetään pois sen sijaan että
  *  kuvaukseen jäisi "Vaihe: —" roikkumaan. */
-export function buildDescription(input: MatchTemplateInput): string {
+export function buildDescription(input: AnyMatchTemplateInput): string {
   const { date, time } = localPartsOf(input);
   const lines: string[] = [`Ottelu: ${input.home} - ${input.away}`, `Päivä: ${formatScheduledLocal(date, time)}`];
 
@@ -488,7 +492,7 @@ export function buildDescription(input: MatchTemplateInput): string {
   if (place) lines.push(`Paikka: ${place}`);
   if (input.event) lines.push(`Tapahtuma: ${input.event}`);
   if (input.stage) lines.push(`Vaihe: ${input.stage}`);
-  lines.push(`Tulospalvelu: ${matchUrlFor(input.matchId)}`);
+  if (input.matchId !== null) lines.push(`Tulospalvelu: ${matchUrlFor(input.matchId)}`);
 
   const hashtags = input.hashtags ?? DEFAULT_HASHTAGS;
   if (hashtags.length > 0) {

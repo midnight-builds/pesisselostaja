@@ -78,6 +78,8 @@ export class ApiMock {
     intervalSec: 5,
   };
   broadcasts: unknown[] = [];
+  /** Käsin syötetyt raakalähetykset. */
+  manual: unknown[] = [];
   playlists: unknown[] = fixture.playlists();
   /** Soittolista jonka ohjaamo päättelee ottelun ikäluokasta, tai `null` kun
    *  päättely ei osu (#239) — se tila jossa videot jäivät ennen hiljaa
@@ -219,6 +221,19 @@ async function installApiMock(page: Page, api: ApiMock): Promise<void> {
     }
     if (path === "/api/live") return void (await send(api.live));
 
+    // Käsin syötetyt raakalähetykset: lista, esikatselu ja luonti.
+    if (path === "/api/manual-broadcasts" && method === "GET") return void (await send(api.manual));
+    if (path === "/api/manual-broadcasts/preview") return void (await send(fixture.manualPreview()));
+    if (path === "/api/manual-broadcasts" && method === "POST") {
+      const broadcast = fixture.manualBroadcast();
+      api.manual = [...api.manual, broadcast];
+      return void (await send({ broadcast, thumbnailError: null }, 201));
+    }
+    if (path.startsWith("/api/manual-broadcasts/") && method === "DELETE") {
+      api.manual = [];
+      return void (await send(api.manual));
+    }
+
     if (path === "/api/matches" && method === "GET") {
       const date = url.searchParams.get("date") ?? "";
       return void (await send(api.day(date)));
@@ -295,6 +310,15 @@ async function installApiMock(page: Page, api: ApiMock): Promise<void> {
     if (path === "/api/knobs") {
       const patch = (body ?? {}) as Partial<ControlKnobs>;
       api.knobs = { ...api.knobs, ...patch };
+      return void (await send(api.knobs));
+    }
+    if (path === "/api/knobs/gain-nudge") {
+      // Kuten palvelin (#323): mykistystä (0) nudge ei pura.
+      const delta = Number((request.postDataJSON() as { delta: number }).delta);
+      const gain = api.knobs.narrationGain;
+      if (gain > 0) {
+        api.knobs = { ...api.knobs, narrationGain: Math.round(Math.min(2, Math.max(0.5, gain + delta)) * 100) / 100 };
+      }
       return void (await send(api.knobs));
     }
     if (path === "/api/knobs/delay-nudge") {

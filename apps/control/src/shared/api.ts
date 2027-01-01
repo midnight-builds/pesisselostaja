@@ -39,6 +39,10 @@
  *  PATCH  /api/youtube/videos/:id {confirm} -> metatietojen muokkaus
  *  DELETE /api/youtube/videos/:id {confirm} -> poisto (tuhoava)
  *  GET  /api/youtube/playlists    -> soittolistat
+ *  GET  /api/manual-broadcasts    -> ManualBroadcast[]  (käsin syötetyt, ei työtä)
+ *  POST /api/manual-broadcasts/preview {ManualBroadcastRequest} -> ManualBroadcastPreview
+ *  POST /api/manual-broadcasts    {ManualBroadcastRequest} -> ManualBroadcastCreated
+ *  DELETE /api/manual-broadcasts/:videoId -> pois listalta, EI YouTubesta
  *  POST /api/youtube/templates/preview -> otsikot, kuvaus ja jaettava viesti
  *                                         luomatta mitään
  *  POST /api/thumbnail/preview    {headline, datetime, venue, narrated} -> image/png

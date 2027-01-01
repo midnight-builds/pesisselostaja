@@ -77,6 +77,15 @@ import {
 import { ensureShareTemplateFile, readShareTemplate, writeShareTemplate } from "./shareTemplate.js";
 import { ensureVenueSettingsFile, readVenueSettings, writeVenueSettings } from "./venueSettings.js";
 import { uploadPairThumbnails } from "./broadcastThumbnails.js";
+import {
+  createManual,
+  forgetManual,
+  listManual,
+  ManualDuplicateError,
+  ManualInputError,
+  parseManualRequest,
+  previewManual,
+} from "./manualBroadcast.js";
 import type { CreateJobRequest, PatchJobRequest, PatchKnobsRequest } from "../shared/api.js";
 import { validateTitleOverrides } from "../shared/api.js";
 import type { ControlSettings, Job, LiveState, NotificationPrefs } from "../shared/types.js";
@@ -605,6 +614,27 @@ async function route(req: IncomingMessage, res: ServerResponse, live: LiveAggreg
     sendJson(res, 201, { ...pair, texts, thumbnails });
     return;
   }
+  // --- Käsin syötetty ottelu: pelkkä raakalähetys, ei työtä eikä relayta.
+  if (pathname === "/api/manual-broadcasts" && method === "GET") {
+    sendJson(res, 200, await listManual());
+    return;
+  }
+  if (pathname === "/api/manual-broadcasts/preview" && method === "POST") {
+    sendJson(res, 200, previewManual(parseManualRequest(await readJsonBody(req)), await readShareTemplate()));
+    return;
+  }
+  if (pathname === "/api/manual-broadcasts" && method === "POST") {
+    const parsed = parseManualRequest(await readJsonBody(req));
+    sendJson(res, 201, await createManual(parsed, await readShareTemplate()));
+    return;
+  }
+  const manualMatch = pathname.match(/^\/api\/manual-broadcasts\/([^/]+)$/);
+  if (manualMatch && method === "DELETE") {
+    await forgetManual(decodeURIComponent(manualMatch[1]));
+    sendJson(res, 200, await listManual());
+    return;
+  }
+
   if (pathname === "/api/youtube/playlists" && method === "GET") {
     sendJson(res, 200, await listPlaylists());
     return;
@@ -823,7 +853,11 @@ async function main(): Promise<void> {
         // geneeriseen 500:aan: puuttuva vahvistus on asiakkaan virhe (400),
         // katkennut Google-yhteys vaatii kirjautumisen (409), ja YouTuben oma
         // virhe on ylävirran vika (502) — ei tämän palvelimen.
-        if (err instanceof ConfirmationRequiredError) {
+        if (err instanceof ManualInputError) {
+          sendError(res, 400, err.message);
+        } else if (err instanceof ManualDuplicateError) {
+          sendError(res, 409, err.message);
+        } else if (err instanceof ConfirmationRequiredError) {
           sendError(res, 400, err.message);
         } else if (err instanceof GoogleAuthError) {
           sendError(res, 409, err.message);
